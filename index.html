@@ -767,8 +767,6 @@ footer{text-align:center;color:var(--muted);font-size:.85em;margin-top:14px;font
 @keyframes ping{0%{box-shadow:0 0 8px #00e5ff,0 0 18px #00e5ff,0 0 0 0 rgba(0,229,255,.8)}70%{box-shadow:0 0 8px #00e5ff,0 0 18px #00e5ff,0 0 0 22px rgba(0,229,255,0)}100%{box-shadow:0 0 8px #00e5ff,0 0 18px #00e5ff,0 0 0 0 rgba(0,229,255,0)}}
 .leaflet-youhere-pane{z-index:650}
 .leaflet-marker-icon.you-here{z-index:650!important}
-.locate-fab{position:absolute;z-index:1200;left:50%;bottom:12px;transform:translateX(-50%);min-height:48px;min-width:min(86%,280px);padding:12px 22px;font-family:inherit;font-size:1.05em;letter-spacing:.4px;text-transform:uppercase;cursor:pointer;border-radius:10px;color:#00e5ff;background-image:linear-gradient(145deg,#1a2a2e,#0a1012),var(--nick);background-clip:padding-box,border-box,border-box;background-origin:border-box;border:3px solid transparent;box-shadow:0 0 16px #00e5ff,0 0 28px rgba(0,229,255,.45),inset 0 0 10px rgba(0,0,0,.5);text-shadow:0 0 8px #00e5ff;pointer-events:auto;-webkit-tap-highlight-color:transparent}
-.locate-fab:hover,.locate-fab:focus{color:#eaffff;box-shadow:0 0 22px #00e5ff,0 0 40px rgba(0,229,255,.6)}
 #mapmsg{position:absolute;z-index:1200;left:10px;right:10px;top:10px;display:none;padding:10px 12px;border-radius:8px;background:rgba(16,16,18,.92);border:2px solid #00e5ff;color:var(--text);font-size:.9em;line-height:1.45;box-shadow:0 0 16px rgba(0,229,255,.35);pointer-events:none;text-align:center}
 #mapmsg.err{border-color:var(--neon-orange);box-shadow:0 0 16px rgba(255,107,0,.35);pointer-events:auto}
 #locate-head{flex-shrink:0}
@@ -801,7 +799,7 @@ footer{text-align:center;color:var(--muted);font-size:.85em;margin-top:14px;font
  th{padding:14px 10px}td{padding:14px 10px;font-size:.95em}
  .stage{padding:0 12px 16px}
  .bag{width:150px;border-width:4px;border-radius:14px}
- .leaflet-touch .leaflet-bar a{width:44px;height:44px;line-height:44px;font-size:22px}.leaflet-container a.leaflet-popup-close-button{width:36px;height:36px;font-size:24px;line-height:32px}#map{height:380px}.mapwrap{padding:8px 8px 0}.legend{gap:5px 12px}.locate-fab{min-height:52px;font-size:1.1em;bottom:10px;padding-bottom:max(12px,env(safe-area-inset-bottom))}}
+ .leaflet-touch .leaflet-bar a{width:44px;height:44px;line-height:44px;font-size:22px}.leaflet-container a.leaflet-popup-close-button{width:36px;height:36px;font-size:24px;line-height:32px}#map{height:380px}.mapwrap{padding:8px 8px 0}.legend{gap:5px 12px}}
 @media(max-width:380px){
  .logo{width:172px;height:172px}
  .tri{width:68px;height:68px;top:8px}
@@ -830,10 +828,10 @@ footer{text-align:center;color:var(--muted);font-size:.85em;margin-top:14px;font
   <button id="export">Export CSV</button>
  </div>
  <div class="bubbles" id="bubbles"></div>
- <!-- ff-rev:bagpiper-tartan-20261203 -->
+ <!-- ff-rev:remove-map-locate-20261203 -->
  <div class="brass mapwin">
   <div class="listhead"><h2>Wardrive Map</h2><div class="maptools"><span id="mapstat">Upload a CSV with coordinates to plot it.</span><button id="locate-head" class="locate-btn" type="button">◎ Show my location</button></div></div>
-  <div class="mapwrap"><div id="map" role="application" aria-label="Wardrive map"></div><button id="locate" class="locate-fab locate-btn" type="button">◎ Show my location</button><div id="mapmsg" role="status"></div></div>
+  <div class="mapwrap"><div id="map" role="application" aria-label="Wardrive map"></div><div id="mapmsg" role="status"></div></div>
   <div class="legend" id="legend"></div>
  </div>
  <div class="brass listwin">
