@@ -753,18 +753,23 @@ footer{text-align:center;color:var(--muted);font-size:.85em;margin-top:14px;font
 .legend span{display:inline-flex;align-items:center;gap:7px;color:var(--text)}
 .legend b{color:var(--muted);font-weight:normal}
 .legend .mk,.mkl{display:inline-block}
-.mk{display:block;width:15px;height:15px;background:var(--c);box-shadow:0 0 0 1px #fff3 inset}
-.leaflet-marker-icon.mkw{display:flex;align-items:center;justify-content:center;background:none;border:none;filter:drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 7px var(--c)) drop-shadow(0 0 14px var(--c))}
-.legend .mk{filter:drop-shadow(0 0 4px var(--c)) drop-shadow(0 0 9px var(--c))}
+.mk-svg{display:block;width:22px;height:22px;overflow:visible;color:var(--c);flex-shrink:0}
+.legend .mk-svg{width:17px;height:17px}
+.leaflet-marker-icon.mkw{display:flex;align-items:center;justify-content:center;background:none;border:none;overflow:visible;filter:drop-shadow(0 0 3px var(--c)) drop-shadow(0 0 7px var(--c)) drop-shadow(0 0 14px var(--c))}
+.legend .mk-svg,.legend .you-skull{filter:drop-shadow(0 0 4px var(--c, #00ff41)) drop-shadow(0 0 9px var(--c, #00ff41))}
 .mkc-wifi{--c:#00ff41}.mkc-bt,.mkc-ble{--c:#19e6b4}.mkc-cell{--c:#ff6b00}.mkc-flock{--c:#ff2e63}
-.s-circle{border-radius:50%}
-.s-diamond{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
-.s-tri{clip-path:polygon(50% 4%,100% 92%,0 92%)}
-.s-square{border-radius:2px;width:13px;height:13px}
-.s-star{clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.you-wrap{position:relative;width:28px;height:28px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.you-ping{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;pointer-events:none;z-index:0;animation:youping 1.6s ease-out infinite;box-shadow:0 0 4px #00ff41,0 0 0 0 rgba(0,255,65,.75)}
+@keyframes youping{0%{box-shadow:0 0 4px #00ff41,0 0 0 0 rgba(0,255,65,.75)}70%{box-shadow:0 0 4px #00ff41,0 0 0 14px rgba(0,255,65,0)}100%{box-shadow:0 0 4px #00ff41,0 0 0 0 rgba(0,255,65,0)}}
+.you-skull{position:relative;z-index:1;width:28px;height:28px;display:block;overflow:visible;filter:none}
+.you-skull .sk{filter:drop-shadow(0 0 2px #00ff41) drop-shadow(0 0 6px #39ff14)}
+.you-skull .mh{filter:drop-shadow(0 0 1px #00a3d9) drop-shadow(0 0 3px #0090ff)}
+.legend .you-wrap{width:17px;height:17px}
+.legend .you-skull{width:17px;height:17px}
+.legend .you-ping{display:none}
+.leaflet-marker-icon.you-here{display:flex;align-items:center;justify-content:center;background:none!important;border:none!important;overflow:visible!important;z-index:650!important}
+
 .mc{background-image:radial-gradient(circle,#26282b,#060607),var(--nick);background-clip:padding-box,border-box,border-box;background-origin:border-box;border:3px solid transparent;border-radius:50%;color:var(--neon-orange);font-weight:400;font-size:.8em;display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px rgba(255,107,0,.7),0 0 24px rgba(255,107,0,.35)}
-.you{width:18px;height:18px;border-radius:50%;background:#eaffff;border:3px solid #00e5ff;box-shadow:0 0 8px #00e5ff,0 0 18px #00e5ff,0 0 0 0 rgba(0,229,255,.8);animation:ping 1.6s infinite}
-@keyframes ping{0%{box-shadow:0 0 8px #00e5ff,0 0 18px #00e5ff,0 0 0 0 rgba(0,229,255,.8)}70%{box-shadow:0 0 8px #00e5ff,0 0 18px #00e5ff,0 0 0 22px rgba(0,229,255,0)}100%{box-shadow:0 0 8px #00e5ff,0 0 18px #00e5ff,0 0 0 0 rgba(0,229,255,0)}}
 .leaflet-youhere-pane{z-index:650}
 .leaflet-marker-icon.you-here{z-index:650!important}
 #mapmsg{position:absolute;z-index:1200;left:10px;right:10px;top:10px;display:none;padding:10px 12px;border-radius:8px;background:rgba(16,16,18,.92);border:2px solid #00e5ff;color:var(--text);font-size:.9em;line-height:1.45;box-shadow:0 0 16px rgba(0,229,255,.35);pointer-events:none;text-align:center}
@@ -853,7 +858,7 @@ body.ff-pseudo-fs-lock .mapwin{overflow:visible;z-index:100000}
   <button id="export">Export CSV</button>
  </div>
  <div class="bubbles" id="bubbles"></div>
- <!-- ff-rev:map-fullscreen-20261203 -->
+ <!-- ff-rev:std-icons-20261203 -->
  <div class="brass mapwin">
   <div class="listhead"><h2>Wardrive Map</h2><div class="maptools"><span id="mapstat">Upload a CSV with coordinates to plot it.</span><button id="locate-head" class="locate-btn" type="button">◎ Show my location</button></div></div>
   <div class="mapwrap"><div id="map" role="application" aria-label="Wardrive map"></div><div id="mapmsg" role="status"></div></div>
@@ -984,8 +989,29 @@ load();if(data.size)$("loadmsg").textContent="Restored "+data.size+" saved devic
  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'\u00A9 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
  const cl=L.markerClusterGroup({chunkedLoading:true,showCoverageOnHover:false,maxClusterRadius:34,disableClusteringAtZoom:17,iconCreateFunction:c=>{const n=c.getChildCount();const d=n<100?44:n<1000?48:54;return L.divIcon({html:"<span>"+n+"</span>",className:"mc",iconSize:[d,d]})}});
  map.addLayer(cl);window.ffCluster=cl;
- const icons={};for(const k in SYM)icons[k]=L.divIcon({html:'<span class="mk s-'+SYM[k].s+'" style="--c:'+SYM[k].c+'"></span>',className:"mkw mkc-"+k,iconSize:[44,44],iconAnchor:[22,22],popupAnchor:[0,-16]});
- document.getElementById("legend").innerHTML=Object.keys(SYM).map(k=>'<span><i class="mk s-'+SYM[k].s+'" style="--c:'+SYM[k].c+'"></i>'+SYM[k].l+' <b id="lg-'+k+'">0</b></span>').join("")+'<span><i class="you" style="width:12px;height:12px;border-width:2px;animation:none"></i>You are here</span>';
+ function icoSvg(k){
+  const halo='#07080a';
+  const wifiHalo='<g fill="none" stroke="'+halo+'" stroke-width="4.2" stroke-linecap="round"><path d="M4.1 8.8c4.4-4.3 11.4-4.3 15.8 0"/><path d="M6.7 11.9c3-2.9 7.6-2.9 10.6 0"/><path d="M9.3 15c1.5-1.45 3.9-1.45 5.4 0"/></g><circle cx="12" cy="18.7" r="2.55" fill="'+halo+'"/>';
+  const wifiFg='<g fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round"><path d="M4.1 8.8c4.4-4.3 11.4-4.3 15.8 0"/><path d="M6.7 11.9c3-2.9 7.6-2.9 10.6 0"/><path d="M9.3 15c1.5-1.45 3.9-1.45 5.4 0"/></g><circle cx="12" cy="18.7" r="1.65" fill="currentColor"/>';
+  const btD='M12 3v18M6.8 8.2l10.4 7.6L12 21M6.8 15.8L17.2 8.2 12 3';
+  const btHalo='<path d="'+btD+'" fill="none" stroke="'+halo+'" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>';
+  const btFg='<path d="'+btD+'" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"/>';
+  const bleHalo='<circle cx="12" cy="12" r="10" fill="none" stroke="'+halo+'" stroke-width="3.6"/><g transform="translate(12 12) scale(.72) translate(-12 -12)">'+btHalo+'</g>';
+  const bleFg='<circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.9"/><g transform="translate(12 12) scale(.72) translate(-12 -12)">'+btFg+'</g>';
+  const cellHalo='<g fill="none" stroke="'+halo+'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.2v14.5"/><path d="M8 20.5L12 13l4 7.5"/><path d="M9.6 11.2h4.8"/><path d="M10 16h4"/><path d="M16.2 7.2c2.1 1.4 2.1 5.2 0 6.6"/><path d="M18.4 5.4c3.3 2.1 3.3 8.1 0 10.2"/><path d="M7.8 7.2c-2.1 1.4-2.1 5.2 0 6.6"/><path d="M5.6 5.4c-3.3 2.1-3.3 8.1 0 10.2"/></g>';
+  const cellFg='<g fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.2v14.5"/><path d="M8 20.5L12 13l4 7.5"/><path d="M9.6 11.2h4.8"/><path d="M10 16h4"/><path d="M16.2 7.2c2.1 1.4 2.1 5.2 0 6.6"/><path d="M18.4 5.4c3.3 2.1 3.3 8.1 0 10.2"/><path d="M7.8 7.2c-2.1 1.4-2.1 5.2 0 6.6"/><path d="M5.6 5.4c-3.3 2.1-3.3 8.1 0 10.2"/></g><circle cx="12" cy="4.4" r="1.35" fill="currentColor"/>';
+  const starD='M12 2.2l2.55 6.4 6.95.6-5.25 4.55 1.6 6.8L12 16.9l-5.85 3.65 1.6-6.8L2.5 9.2l6.95-.6z';
+  const starHalo='<path d="'+starD+'" fill="'+halo+'" stroke="'+halo+'" stroke-width="3.2" stroke-linejoin="round"/>';
+  const starFg='<path d="'+starD+'" fill="currentColor" stroke="'+halo+'" stroke-width=".7" stroke-linejoin="round"/>';
+  const body={wifi:wifiHalo+wifiFg,bt:btHalo+btFg,ble:bleHalo+bleFg,cell:cellHalo+cellFg,flock:starHalo+starFg}[k]||'';
+  return '<svg class="mk-svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">'+body+'</svg>';
+ }
+ function youMark(){
+  const skull='<svg class="you-skull" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><g class="mh" fill="#0090ff" stroke="#00b8ec" stroke-width=".45" stroke-linejoin="round"><path d="M8.85 8.3L10.35.7 11.85 8.3z"/><path d="M10.85 8.15L12 0.15 13.15 8.15z"/><path d="M12.15 8.3L13.65.7 15.15 8.3z"/></g><g class="sk"><path d="M6.05 11.2c0-3.1 2.6-5.3 5.95-5.3s5.95 2.2 5.95 5.3c0 2-.7 3.3-1.85 4.2v2.2c0 .75-.55 1.3-1.3 1.3H9.2c-.75 0-1.3-.55-1.3-1.3v-2.2C6.75 14.5 6.05 13.2 6.05 11.2z" fill="#152015" stroke="#39ff14" stroke-width="1.35" stroke-linejoin="round"/><ellipse cx="9.4" cy="11.8" rx="1.85" ry="2.15" fill="#050805" stroke="#00ff41" stroke-width=".45"/><ellipse cx="14.6" cy="11.8" rx="1.85" ry="2.15" fill="#050805" stroke="#00ff41" stroke-width=".45"/><path d="M12 13.05l-1.2 1.95h2.4z" fill="#050805" stroke="#00ff41" stroke-width=".35" stroke-linejoin="round"/><path d="M9.2 17.7h5.6" fill="none" stroke="#00ff41" stroke-width="1" stroke-linecap="round"/><path d="M10.35 16.5v2.05M12 16.5v2.05M13.65 16.5v2.05" fill="none" stroke="#00ff41" stroke-width=".75" stroke-linecap="round"/></g></svg>';
+  return '<div class="you-wrap"><span class="you-ping"></span>'+skull+'</div>';
+ }
+ const icons={};for(const k in SYM)icons[k]=L.divIcon({html:icoSvg(k),className:"mkw mkc-"+k,iconSize:[44,44],iconAnchor:[22,22],popupAnchor:[0,-16]});
+ document.getElementById("legend").innerHTML=Object.keys(SYM).map(k=>'<span class="mkc-'+k+'">'+icoSvg(k)+SYM[k].l+' <b id="lg-'+k+'">0</b></span>').join("")+'<span class="you-leg">'+youMark()+'You are here</span>';
  map.on("moveend",()=>{try{const c=map.getCenter();localStorage.setItem(MKEY,JSON.stringify({c:[c.lat,c.lng],z:map.getZoom()}))}catch(e){}});
  let lastSize=-1,lastKey="";
  function popup(r,k){const s=SYM[k];return '<div class="pt" style="--c:'+s.c+'">'+(r.ssid?esc(r.ssid):"\u2039hidden\u203A")+'</div><div>'+esc(CATLABEL[r.cat])+(r.auth&&r.auth!=="—"?" · "+esc(r.auth):"")+'</div><div class="pm">MAC: '+esc(r.mac)+'<br>RSSI: '+(r.rssi==null?"–":esc(r.rssi)+" dBm")+(r.channel?" · Ch "+esc(r.channel):"")+'<br>First seen: '+esc(r.first||"–")+'<br>'+esc(r.lat)+', '+esc(r.lon)+'</div>'}
@@ -1035,7 +1061,7 @@ load();if(data.size)$("loadmsg").textContent="Restored "+data.size+" saved devic
   const ll=[p.coords.latitude,p.coords.longitude],acc=p.coords.accuracy||0;
   if(youC){youC.setLatLng(ll).setRadius(Math.max(acc,1))}
   else youC=L.circle(ll,{radius:Math.max(acc,1),color:"#00e5ff",weight:1.5,fillColor:"#00e5ff",fillOpacity:.1}).addTo(map);
-  const ico=L.divIcon({html:'<div class="you"></div>',className:"mkw you-here",iconSize:[44,44],iconAnchor:[22,22],popupAnchor:[0,-16]});
+  const ico=L.divIcon({html:youMark(),className:"you-here",iconSize:[48,48],iconAnchor:[24,24],popupAnchor:[0,-16]});
   const pop="<b>You are here</b><br><span class='pm'>\u00b1"+Math.round(acc)+" m \u00b7 "+ll[0].toFixed(5)+", "+ll[1].toFixed(5)+"</span>";
   if(youM){youM.setLatLng(ll);youM.setPopupContent(pop)}
   else youM=L.marker(ll,{icon:ico,pane:"youhere",zIndexOffset:2000,title:"You are here"}).addTo(map).bindPopup(pop);
