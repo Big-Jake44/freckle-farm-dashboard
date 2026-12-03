@@ -804,6 +804,31 @@ footer{text-align:center;color:var(--muted);font-size:.85em;margin-top:14px;font
  .logo{width:172px;height:172px}
  .tri{width:68px;height:68px;top:8px}
 }
+
+.map-fs-btn{box-sizing:border-box;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;margin:0;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--neon-green);background-color:rgba(12,12,14,.82);background-image:linear-gradient(145deg,rgba(36,38,42,.78),rgba(10,10,12,.88)),var(--nick);background-clip:padding-box,border-box;background-origin:border-box;border:2px solid transparent;border-radius:4px;box-shadow:0 0 8px rgba(0,255,65,.32),inset 0 0 8px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent;-webkit-appearance:none;appearance:none;touch-action:manipulation;line-height:0;position:relative;z-index:1100}
+.map-fs-btn:hover,.map-fs-btn:focus,.map-fs-btn:active{transform:none!important;color:var(--neon-green);background-color:rgba(16,18,20,.9);box-shadow:0 0 12px rgba(0,255,65,.48),inset 0 0 8px rgba(0,0,0,.45);outline:none}
+.leaflet-control.map-fs-wrap,.leaflet-bar.map-fs-wrap{background:transparent;border:none;box-shadow:none}
+.map-fs-btn .fs-ic{display:block;width:18px;height:18px;position:relative}
+.map-fs-btn .fs-ic i{position:absolute;width:6px;height:6px;box-sizing:border-box;border:2px solid currentColor}
+.map-fs-btn .fs-ic i{width:7px;height:7px}
+.map-fs-btn .fs-expand i:nth-child(1){left:0;top:0;border-right:none;border-bottom:none}
+.map-fs-btn .fs-expand i:nth-child(2){right:0;top:0;border-left:none;border-bottom:none}
+.map-fs-btn .fs-expand i:nth-child(3){left:0;bottom:0;border-right:none;border-top:none}
+.map-fs-btn .fs-expand i:nth-child(4){right:0;bottom:0;border-left:none;border-top:none}
+.map-fs-btn .fs-collapse i:nth-child(1){left:1px;top:1px;border-left:none;border-top:none}
+.map-fs-btn .fs-collapse i:nth-child(2){right:1px;top:1px;border-right:none;border-top:none}
+.map-fs-btn .fs-collapse i:nth-child(3){left:1px;bottom:1px;border-left:none;border-bottom:none}
+.map-fs-btn .fs-collapse i:nth-child(4){right:1px;bottom:1px;border-right:none;border-bottom:none}
+.map-fs-btn .fs-collapse{display:none}
+.map-fs-btn.is-fs .fs-expand{display:none}
+.map-fs-btn.is-fs .fs-collapse{display:block}
+.mapwrap:fullscreen,.mapwrap:-webkit-full-screen{width:100%;height:100%;box-sizing:border-box;padding:0;margin:0;background:#0b0a09;border:none}
+.mapwrap:fullscreen #map,.mapwrap:-webkit-full-screen #map{height:100%;width:100%;border:none;outline:none;border-radius:0;box-shadow:none}
+html.ff-pseudo-fs-lock,body.ff-pseudo-fs-lock{overflow:hidden!important;height:100%!important;overscroll-behavior:none}
+body.ff-pseudo-fs-lock .mapwin{overflow:visible;z-index:100000}
+.mapwrap.ff-pseudo-fs{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:100001;margin:0;box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:#0b0a09;border:none}
+.mapwrap.ff-pseudo-fs #map{height:100%;width:100%;border:none;outline:none;border-radius:0;box-shadow:none}
+
 </style></head><body>
 <div class="knotborder"></div>
 <header>
@@ -828,7 +853,7 @@ footer{text-align:center;color:var(--muted);font-size:.85em;margin-top:14px;font
   <button id="export">Export CSV</button>
  </div>
  <div class="bubbles" id="bubbles"></div>
- <!-- ff-rev:remove-map-locate-20261203 -->
+ <!-- ff-rev:map-fullscreen-20261203 -->
  <div class="brass mapwin">
   <div class="listhead"><h2>Wardrive Map</h2><div class="maptools"><span id="mapstat">Upload a CSV with coordinates to plot it.</span><button id="locate-head" class="locate-btn" type="button">◎ Show my location</button></div></div>
   <div class="mapwrap"><div id="map" role="application" aria-label="Wardrive map"></div><div id="mapmsg" role="status"></div></div>
@@ -1071,5 +1096,153 @@ load();if(data.size)$("loadmsg").textContent="Restored "+data.size+" saved devic
  window.addEventListener("resize",()=>map.invalidateSize());
  updateMap();
 })();
+</script>
+<script>
+(function(){
+  var wrap=document.querySelector(".mapwrap");
+  if(!wrap)return;
+  var btn=document.createElement("button");
+  btn.type="button";
+  btn.id="mapfs";
+  btn.className="map-fs-btn";
+  btn.setAttribute("aria-pressed","false");
+  btn.setAttribute("aria-label","Enter full screen");
+  btn.title="Full screen";
+  btn.innerHTML='<span class="fs-ic fs-expand" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="fs-ic fs-collapse" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
+  var cssOn=false;
+  var savedScroll=null;
+  var st={enters:0,exits:0,invalidates:0,mode:null,lastSrc:null};
+  window.__ffFS=st;
+  function apiEl(){return document.fullscreenElement||document.webkitFullscreenElement||document.msFullscreenElement||null}
+  function hasApi(){return typeof wrap.requestFullscreen==="function"||typeof wrap.webkitRequestFullscreen==="function"||typeof wrap.webkitRequestFullScreen==="function"}
+  function isOn(){return apiEl()===wrap||cssOn}
+  function setUi(on){
+    btn.classList.toggle("is-fs",on);
+    btn.setAttribute("aria-pressed",on?"true":"false");
+    btn.setAttribute("aria-label",on?"Exit full screen":"Enter full screen");
+    btn.title=on?"Exit full screen":"Full screen";
+  }
+  function invalidate(){
+    st.invalidates++;
+    var m=window.ffMap;
+    if(m&&typeof m.invalidateSize==="function"){
+      try{m.invalidateSize()}catch(e){}
+      setTimeout(function(){try{m.invalidateSize()}catch(e){}},60);
+    }
+  }
+  function enterCss(src){
+    if(cssOn)return;
+    cssOn=true;
+    st.mode="css";
+    st.lastSrc=src||"css";
+    st.enters++;
+    savedScroll={x:window.scrollX||0,y:window.scrollY||0};
+    wrap.classList.add("ff-pseudo-fs");
+    document.documentElement.classList.add("ff-pseudo-fs-lock");
+    document.body.classList.add("ff-pseudo-fs-lock");
+    setUi(true);
+    invalidate();
+  }
+  function exitCss(src){
+    if(!cssOn)return;
+    cssOn=false;
+    st.lastSrc=src||"css";
+    st.exits++;
+    if(!apiEl())st.mode=null;
+    wrap.classList.remove("ff-pseudo-fs");
+    document.documentElement.classList.remove("ff-pseudo-fs-lock");
+    document.body.classList.remove("ff-pseudo-fs-lock");
+    setUi(false);
+    if(savedScroll){
+      var s=savedScroll; savedScroll=null;
+      window.scrollTo(s.x,s.y);
+    }
+    invalidate();
+  }
+  function enterApi(src){
+    st.lastSrc=src||"api";
+    var p=null;
+    try{
+      if(typeof wrap.requestFullscreen==="function")p=wrap.requestFullscreen();
+      else if(typeof wrap.webkitRequestFullscreen==="function")p=wrap.webkitRequestFullscreen();
+      else if(typeof wrap.webkitRequestFullScreen==="function")p=wrap.webkitRequestFullScreen();
+      else{enterCss("css-no-api");return}
+    }catch(e){enterCss("css-throw");return}
+    if(p&&typeof p.then==="function"){
+      p.catch(function(){if(!isOn())enterCss("css-reject")});
+    }
+  }
+  function exitApi(){
+    try{
+      if(typeof document.exitFullscreen==="function")return document.exitFullscreen();
+      if(typeof document.webkitExitFullscreen==="function")return document.webkitExitFullscreen();
+      if(typeof document.webkitCancelFullScreen==="function")return document.webkitCancelFullScreen();
+    }catch(e){}
+  }
+  function onFsChange(){
+    var on=apiEl()===wrap;
+    if(on){
+      if(cssOn){
+        cssOn=false;
+        wrap.classList.remove("ff-pseudo-fs");
+        document.documentElement.classList.remove("ff-pseudo-fs-lock");
+        document.body.classList.remove("ff-pseudo-fs-lock");
+      }
+      st.mode="api";
+      st.enters++;
+      setUi(true);
+      invalidate();
+      return;
+    }
+    if(!cssOn){
+      if(btn.classList.contains("is-fs")){
+        st.exits++;
+        st.mode=null;
+        setUi(false);
+        invalidate();
+      }
+    }
+  }
+  function toggle(ev){
+    if(ev){if(ev.preventDefault)ev.preventDefault();if(ev.stopPropagation)ev.stopPropagation()}
+    if(isOn()){
+      if(cssOn)exitCss("button");
+      else exitApi();
+    }else{
+      if(hasApi())enterApi("button");
+      else enterCss("css-no-api");
+    }
+  }
+  document.addEventListener("fullscreenchange",onFsChange);
+  document.addEventListener("webkitfullscreenchange",onFsChange);
+  document.addEventListener("keydown",function(ev){
+    var k=ev.key||ev.code;
+    if(k!=="Escape"&&k!=="Esc"&&ev.keyCode!==27)return;
+    if(cssOn){
+      if(ev.preventDefault)ev.preventDefault();
+      exitCss("esc");
+    }else if(apiEl()===wrap){
+      exitApi();
+      st.lastSrc="esc";
+    }
+  });
+  if(window.ffMap&&window.L&&L.Control){
+    var C=L.Control.extend({
+      options:{position:"topright"},
+      onAdd:function(){
+        var box=L.DomUtil.create("div","leaflet-bar leaflet-control map-fs-wrap");
+        box.appendChild(btn);
+        L.DomEvent.disableClickPropagation(box);
+        L.DomEvent.disableScrollPropagation(box);
+        return box;
+      }
+    });
+    new C().addTo(window.ffMap);
+  }else{
+    wrap.appendChild(btn);
+  }
+  btn.addEventListener("click",toggle);
+})();
+
 </script>
 </body></html>
