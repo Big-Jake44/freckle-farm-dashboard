@@ -1,4 +1,4 @@
-name: Enable GitHub Pages
+name: Deploy GitHub Pages
 
 on:
   push:
@@ -15,30 +15,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  enable:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Enable Pages from main root
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set +e
-          gh api --method GET "repos/${GITHUB_REPOSITORY}/pages" > /tmp/pages.json 2> /tmp/pages.err
-          exists=$?
-          set -e
-          echo "GET pages exit=$exists"
-          cat /tmp/pages.err || true
-          cat /tmp/pages.json || true
-          if [ "$exists" -ne 0 ]; then
-            printf '%s' '{"source":{"branch":"main","path":"/"}}' | \
-              gh api --method POST "repos/${GITHUB_REPOSITORY}/pages" \
-                -H "Accept: application/vnd.github+json" \
-                --input -
-          else
-            printf '%s' '{"build_type":"legacy","source":{"branch":"main","path":"/"}}' | \
-              gh api --method PUT "repos/${GITHUB_REPOSITORY}/pages" \
-                -H "Accept: application/vnd.github+json" \
-                --input -
-          fi
-          echo "--- current pages settings ---"
-          gh api --method GET "repos/${GITHUB_REPOSITORY}/pages"
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Enable and setup Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "."
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
