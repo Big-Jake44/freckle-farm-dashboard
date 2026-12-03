@@ -1,0 +1,75 @@
+name: Decode dashboard images
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Decode images, drop helpers, and push
+        run: |
+          set -euo pipefail
+          python3 << 'PY'
+          import base64, hashlib, sys
+          from pathlib import Path
+
+          expected = {
+              "tmp-b64/freckle-farm-bagpiper-tartan.png.b64": (
+                  "images/freckle-farm-bagpiper-tartan.png",
+                  "71f0704c5cd6471fc7465daf85123845fd59fde193301f42a81d798e624fbcb1",
+              ),
+              "tmp-b64/freckle-farm-guitarist.png.b64": (
+                  "images/freckle-farm-guitarist.png",
+                  "a18a2054678948e94459574395516a2b56642ce1b6fac3b7d135810e35b368c2",
+              ),
+              "tmp-b64/freckle-farm-logo-trinity-knot-wifi.webp.b64": (
+                  "images/freckle-farm-logo-trinity-knot-wifi.webp",
+                  "e5b304beca6bd49b2cf1dddcdce484c45b5b68c2bbb0efaf43555a1ce6ff2a81",
+              ),
+              "tmp-b64/freckle-farm-corner-shamrock.webp.b64": (
+                  "images/freckle-farm-corner-shamrock.webp",
+                  "fa15eb416c0fbd73deb8aef0d8156759d4ddeb1f01f92a0f91747a123025f0aa",
+              ),
+              "tmp-b64/freckle-farm-corner-triskelion.webp.b64": (
+                  "images/freckle-farm-corner-triskelion.webp",
+                  "342d37ab45c66b664c09f1b3a4fde540d52cdd17505ed9d4f45b591318d47814",
+              ),
+          }
+
+          Path("images").mkdir(parents=True, exist_ok=True)
+          for src, (dst, exp) in expected.items():
+              raw = base64.b64decode("".join(Path(src).read_text().split()))
+              digest = hashlib.sha256(raw).hexdigest()
+              print(f"{dst}: {len(raw)} bytes sha256={digest}")
+              if digest != exp:
+                  raise SystemExit(f"hash mismatch for {dst}: got {digest}, expected {exp}")
+              Path(dst).write_bytes(raw)
+          print("all hashes matched")
+          PY
+          rm -rf tmp-b64
+          rm -f .github/workflows/decode-dashboard-images.yml
+          if [ -d .github/workflows ] && [ -z "$(ls -A .github/workflows)" ]; then
+            rmdir .github/workflows
+          fi
+          if [ -d .github ] && [ -z "$(ls -A .github)" ]; then
+            rmdir .github
+          fi
+          git config user.name "Big-Jake44"
+          git config user.email "bigjaketester44@outlook.com"
+          git add -A
+          git status
+          git commit -m "Add Freckle Farm dashboard images to images/."
+          for i in 1 2 3 4 5 6; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "push attempt $i failed, retrying..."
+            sleep 4
+          done
+          echo "push failed after retries" >&2
+          exit 1
