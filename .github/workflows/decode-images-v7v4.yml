@@ -1,0 +1,78 @@
+name: Decode coin front v7 and Chevelle front v4
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/decode-images-v7v4.yml'
+permissions:
+  contents: write
+concurrency:
+  group: decode-images-v7v4
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Decode PNGs, drop helpers, and push
+        run: |
+          set -euo pipefail
+          python3 << 'PY'
+          import base64, gzip, hashlib
+          from pathlib import Path
+
+          jobs = [
+              (
+                  "coin-front-v7.png.gz.b64",
+                  Path("images/Freckle_Farm_challenge_coin_front_v7.png"),
+                  "1e3fc852b32f4236062a9cc7d2336316ea1db09fac72a965b9525b0629c2b3ed",
+              ),
+              (
+                  "chevelle-front-v4.png.gz.b64",
+                  Path("images/freckle-farm-convertible-skeleton-front-windshield-v4.png"),
+                  "d223c83bd9299f8ac42627d63723a8ca9b9cf9fd2503a83178e656f3b53e4c7e",
+              ),
+          ]
+          Path("images").mkdir(parents=True, exist_ok=True)
+          for prefix, dst, exp in jobs:
+              if dst.exists():
+                  raise SystemExit(f"refusing to overwrite existing {dst}")
+              parts = sorted(Path("tmp-b64").glob(prefix + ".part*"))
+              if not parts:
+                  raise SystemExit(f"no payload parts for {prefix}")
+              b64 = "".join("".join(p.read_text().split()) for p in parts)
+              raw = gzip.decompress(base64.b64decode(b64))
+              digest = hashlib.sha256(raw).hexdigest()
+              print(f"{dst}: parts={[p.name for p in parts]} {len(raw)} bytes sha256={digest}")
+              if digest != exp:
+                  raise SystemExit(f"hash mismatch for {dst}: got {digest}, expected {exp}")
+              dst.write_bytes(raw)
+              print("hash matched, file written")
+          PY
+          rm -rf tmp-b64
+          rm -f .github/workflows/decode-images-v7v4.yml
+          if [ -d .github/workflows ] && [ -z "$(ls -A .github/workflows)" ]; then
+            rmdir .github/workflows
+          fi
+          if [ -d .github ] && [ -z "$(ls -A .github)" ]; then
+            rmdir .github
+          fi
+          git config user.name "Big-Jake44"
+          git config user.email "bigjaketester44@outlook.com"
+          git add images/Freckle_Farm_challenge_coin_front_v7.png
+          git add images/freckle-farm-convertible-skeleton-front-windshield-v4.png
+          git add -u tmp-b64 .github 2>/dev/null || true
+          git rm -r --ignore-unmatch tmp-b64 .github/workflows/decode-images-v7v4.yml
+          git status
+          git commit -m "Add challenge coin front v7 and Chevelle front windshield v4 images"
+          for i in 1 2 3 4 5 6; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "push attempt $i failed, retrying..."
+            sleep 4
+          done
+          echo "push failed after retries" >&2
+          exit 1
