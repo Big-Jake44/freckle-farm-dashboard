@@ -1,0 +1,67 @@
+name: Decode tallskeletons publish
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Decode files, drop helpers, and push
+        run: |
+          set -euo pipefail
+          python3 << 'PY'
+          import base64, gzip, hashlib, sys
+          from pathlib import Path
+
+          expected = {
+              "tmp-b64/index.html.gz.b64": (
+                  "index.html",
+                  "f1e91bc21fec57fecf362bc11c82e823ae3177bd77fd906dcdaa697b4d4bfbda",
+              ),
+              "tmp-b64/freckle-farm-bagpiper-tartan-tall.png.gz.b64": (
+                  "images/freckle-farm-bagpiper-tartan-tall.png",
+                  "79d627681405189e90b3d7245985715c93ee9087b52b62c5473cb423b29b46c8",
+              ),
+              "tmp-b64/freckle-farm-guitarist-tall.png.gz.b64": (
+                  "images/freckle-farm-guitarist-tall.png",
+                  "7a36a712dd1f6695013a7077b9bf6ad339d87a04ed07f7e559773358c578bd2d",
+              ),
+          }
+
+          Path("images").mkdir(parents=True, exist_ok=True)
+          for src, (dst, exp) in expected.items():
+              raw = gzip.decompress(base64.b64decode("".join(Path(src).read_text().split())))
+              digest = hashlib.sha256(raw).hexdigest()
+              print(f"{dst}: {len(raw)} bytes sha256={digest}")
+              if digest != exp:
+                  raise SystemExit(f"hash mismatch for {dst}: got {digest}, expected {exp}")
+              Path(dst).write_bytes(raw)
+          print("all hashes matched")
+          PY
+          rm -rf tmp-b64
+          rm -f .github/workflows/decode-tallskeletons.yml
+          if [ -d .github/workflows ] && [ -z "$(ls -A .github/workflows)" ]; then
+            rmdir .github/workflows
+          fi
+          if [ -d .github ] && [ -z "$(ls -A .github)" ]; then
+            rmdir .github
+          fi
+          git config user.name "Big-Jake44"
+          git config user.email "bigjaketester44@outlook.com"
+          git add -A
+          git status
+          git commit -m "Taller bagpiper and guitarist skeletons (ff-rev:tallskeletons-20261203)"
+          for i in 1 2 3 4 5 6; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "push attempt $i failed, retrying..."
+            sleep 4
+          done
+          echo "push failed after retries" >&2
+          exit 1
