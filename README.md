@@ -1,6 +1,6 @@
 # Freckle Farm Dashboard
 
-A single-file HTML dashboard for **Freckle Farm**, a war-driving, ham-radio and electronics crew. Drop in your wardriving CSV logs and it turns them into stats and a live map of everything you've picked up.
+A single-file HTML dashboard for **Freckle Farm**, a war-driving, LoRa, and electronics crew. Drop in your wardriving CSVs and logs and it turns them into stats and a live map of everything you've picked up.
 
 **Live page:** https://big-jake44.github.io/freckle-farm-dashboard/
 
@@ -10,7 +10,7 @@ A single-file HTML dashboard for **Freckle Farm**, a war-driving, ham-radio and 
 - **Dark war-driving map.** A Leaflet 1.9.4 map with dark-filtered OpenStreetMap tiles. Each device type gets its own neon symbol, and nearby devices are grouped with marker clustering.
 - **Show my location.** One tap puts a pulsing marker where you are (your browser will ask for permission).
 - **Fullscreen map.** The button in the map's top-right corner expands it to fill the screen; tap again or press Esc to return.
-- **CSV uploads.** Load one or more wardriving CSVs. Data is processed and saved only in your own browser (localStorage); nothing is uploaded anywhere, and it does not sync between devices.
+- **.csv and .log uploads.** Load one or more wardriving CSVs or logs. Data is processed and saved only in your own browser (localStorage); nothing is uploaded anywhere, and it does not sync between devices.
 - **Phone friendly.** Built to look right on iPhone and Android as well as desktop.
 
 ## The look
