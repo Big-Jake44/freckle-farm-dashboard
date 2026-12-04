@@ -1085,9 +1085,9 @@ function fmtRate(x){if(x>=100)return x.toLocaleString(undefined,{maximumFraction
  return x.toLocaleString(undefined,{minimumFractionDigits:3,maximumFractionDigits:4})}
 function fmtMiles(x){return x.toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1})}
 function extraBubs(){
- let rateN="\u2014",rateNote="no timestamps";
+ let rateN="\u2014",rateNote="no data";
  const ts=[];for(const r of sightings){const t=parseTs(r.first);if(t!=null)ts.push(t)}
- if(ts.length>=2){let mn=ts[0],mx=ts[0];for(const t of ts){if(t<mn)mn=t;if(t>mx)mx=t}const span=(mx-mn)/1000;if(span>0){rateN=fmtRate(sightings.length/span);rateNote=""}}
+ if(ts.length>=2){let mn=ts[0],mx=ts[0];for(const t of ts){if(t<mn)mn=t;if(t>mx)mx=t}const span=(mx-mn)/60000;if(span>0){rateN=fmtRate(sightings.length/span);rateNote=""}}
  let mileN="\u2014",mileNote="no GPS";
  const timed=[],all=[];
  for(let i=0;i<sightings.length;i++){const g=gpsOf(sightings[i]);if(!g)continue;const t=parseTs(sightings[i].first);all.push({g,t,i});if(t!=null)timed.push({g,t,i})}
@@ -1099,9 +1099,9 @@ function extraBubs(){
   mileN=fmtMiles(acc/MILE_M);mileNote=""}
  const mk=(n,l,note,c)=>{const tip=note?l+" \u2014 "+note:l;const lab=esc(l)+(note?"<br>"+esc(note):"");
   return `<button type="button" class="bub" style="--c:${c}" title="${esc(tip)}" aria-label="${esc(tip)}"><span class="n">${esc(n)}</span><span class="l">${lab}</span></button>`};
- return mk(rateN,"Avg signals / sec",rateNote,"var(--g)")+mk(mileN,"Miles driven",mileNote,"var(--o)")}
+ return mk(rateN,"Average signals per minute",rateNote,"var(--g)")+mk(mileN,"Miles driven",mileNote,"var(--o)")}
 
-const BUCKET_MS=[60e3,5*60e3,15*60e3,30*60e3,3600e3,3*3600e3,6*3600e3,86400e3];
+const BUCKET_MS=[5e3,10e3,30e3,60e3,5*60e3,15*60e3,30*60e3,3600e3,3*3600e3,6*3600e3,86400e3];
 function pickBucketMs(minT,maxT){
  let best=BUCKET_MS[0],bestScore=1e15;
  for(const ms of BUCKET_MS){
@@ -1110,7 +1110,7 @@ function pickBucketMs(minT,maxT){
   if(score<bestScore){bestScore=score;best=ms}
  }
  return best}
-function bucketLabel(ms){if(ms<3600e3)return(ms/60e3)+" min buckets";if(ms<86400e3)return(ms/3600e3)+" hour buckets";return"1 day buckets"}
+function bucketLabel(ms){if(ms<60e3)return(ms/1e3)+" sec buckets";if(ms<3600e3)return(ms/60e3)+" min buckets";if(ms<86400e3)return(ms/3600e3)+" hour buckets";return"1 day buckets"}
 function bucketSightings(){
  const times=[];for(const r of sightings){const t=parseTs(r.first);if(t!=null)times.push(t)}
  if(!times.length)return{ok:false};
@@ -1123,55 +1123,65 @@ function bucketSightings(){
 function fmtGraphTick(t,ms,span){
  const d=new Date(t),p=n=>String(n).padStart(2,"0"),hm=p(d.getUTCHours())+":"+p(d.getUTCMinutes());
  if(ms>=86400e3||span>=2*86400e3)return(d.getUTCMonth()+1)+"/"+d.getUTCDate();
+ if(ms<60e3&&span<86400e3)return hm+":"+p(d.getUTCSeconds());
  if(span>=86400e3)return(d.getUTCMonth()+1)+"/"+d.getUTCDate()+" "+hm;
  return hm}
+function fmtAxis(v,mx){return mx>=1000?Math.round(v).toLocaleString():(Number.isInteger(v)?String(v):v.toFixed(mx>=10?0:1))}
 function drawGraph(){
  const canvas=$("graph"),wrap=$("graphwrap"),empty=$("gempty"),meta=$("gmeta");
  if(!canvas||!wrap)return;
  const data=bucketSightings();
  if(!data.ok){wrap.classList.add("empty");if(empty)empty.textContent="no timestamps";if(meta)meta.textContent="";return}
  wrap.classList.remove("empty");
- if(meta)meta.textContent=bucketLabel(data.ms)+" · faint line is cumulative";
+ if(meta)meta.textContent=bucketLabel(data.ms)+" \u00b7 faint line is cumulative";
  const cssW=canvas.clientWidth||wrap.clientWidth||300,cssH=canvas.clientHeight||220,dpr=Math.max(1,window.devicePixelRatio||1);
  if(canvas.width!==Math.round(cssW*dpr)||canvas.height!==Math.round(cssH*dpr)){canvas.width=Math.round(cssW*dpr);canvas.height=Math.round(cssH*dpr)}
  const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cssW,cssH);
- const narrow=cssW<520,padL=narrow?40:52,padR=narrow?40:56,padT=16,padB=30;
- const w=Math.max(10,cssW-padL-padR),h=Math.max(10,cssH-padT-padB);
- const n=data.n,counts=data.counts,cum=data.cum;
+ const narrow=cssW<520,n=data.n,counts=data.counts,cum=data.cum;
  let maxC=0,maxU=cum[n-1]||1;for(const c of counts)if(c>maxC)maxC=c;if(maxC<1)maxC=1;
+ const font=(narrow?10:11)+'px "Uncial Antiqua",Georgia,serif',neon="#00ff41",ticks=4,EDGE=4,GAP=8;
+ ctx.font=font;
+ const yLabs=[],uLabs=[];let wl=0,wr=0;
+ for(let i=0;i<=ticks;i++){const v=maxC*i/ticks,uv=maxU*i/ticks;
+  const l=fmtAxis(v,maxC),u=fmtAxis(uv,maxU);yLabs.push(l);uLabs.push(u);
+  wl=Math.max(wl,ctx.measureText(l).width);wr=Math.max(wr,ctx.measureText(u).width)}
+ const padL=Math.ceil(wl)+GAP+EDGE,padR=Math.ceil(wr)+GAP+EDGE,padT=18,padB=36;
+ const w=Math.max(10,cssW-padL-padR),h=Math.max(10,cssH-padT-padB);
  const xAt=i=>padL+(n===1?w/2:i*w/(n-1)),yC=v=>padT+h-(v/maxC)*h,yU=v=>padT+h-(v/maxU)*h;
- const font=(narrow?10:11)+'px "Uncial Antiqua",Georgia,serif',neon="#00ff41";
- ctx.font=font;ctx.lineWidth=1;
- ctx.strokeStyle="rgba(185,188,192,.22)";ctx.fillStyle="#a7abb0";ctx.textAlign="right";ctx.textBaseline="middle";
- const ticks=4;
+ ctx.lineWidth=1;ctx.textBaseline="middle";
  for(let i=0;i<=ticks;i++){
-  const v=maxC*i/ticks,y=yC(v);
-  ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+w,y);ctx.stroke();
-  const lab=maxC>=1000?Math.round(v).toLocaleString():(Number.isInteger(v)?String(v):v.toFixed(maxC>=10?0:1));
-  ctx.fillStyle="#00ff41";ctx.globalAlpha=.85;ctx.fillText(lab,padL-6,y);ctx.globalAlpha=1;
-  const uv=maxU*i/ticks,ulab=maxU>=1000?Math.round(uv).toLocaleString():(Number.isInteger(uv)?String(uv):uv.toFixed(0));
-  ctx.fillStyle="rgba(0,255,65,.45)";ctx.textAlign="left";ctx.fillText(ulab,padL+w+6,yU(uv));ctx.textAlign="right";
+  const v=maxC*i/ticks,y=yC(v),uv=maxU*i/ticks;
+  ctx.strokeStyle="rgba(185,188,192,.22)";ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+w,y);ctx.stroke();
+  ctx.textAlign="right";ctx.fillStyle="#00ff41";ctx.globalAlpha=.85;ctx.fillText(yLabs[i],padL-GAP,y);ctx.globalAlpha=1;
+  ctx.textAlign="left";ctx.fillStyle="rgba(0,255,65,.6)";ctx.fillText(uLabs[i],padL+w+GAP,yU(uv));
  }
- ctx.beginPath();ctx.moveTo(xAt(0),yC(counts[0]));
- for(let i=1;i<n;i++)ctx.lineTo(xAt(i),yC(counts[i]));
- ctx.lineTo(xAt(n-1),padT+h);ctx.lineTo(xAt(0),padT+h);ctx.closePath();
- ctx.fillStyle="rgba(0,255,65,0.15)";ctx.fill();
- ctx.beginPath();ctx.moveTo(xAt(0),yU(cum[0]));
- for(let i=1;i<n;i++)ctx.lineTo(xAt(i),yU(cum[i]));
- ctx.strokeStyle="rgba(0,255,65,0.38)";ctx.lineWidth=1.6;ctx.stroke();
- ctx.beginPath();ctx.moveTo(xAt(0),yC(counts[0]));
- for(let i=1;i<n;i++)ctx.lineTo(xAt(i),yC(counts[i]));
- ctx.strokeStyle=neon;ctx.lineWidth=2.4;ctx.shadowColor=neon;ctx.shadowBlur=14;ctx.stroke();ctx.shadowBlur=0;
- const span=data.max-data.min;
- const want=narrow?4:7,step=Math.max(1,Math.round((n-1)/Math.max(1,want-1)));
- ctx.fillStyle="#f0e6d2";ctx.textAlign="center";ctx.textBaseline="top";ctx.globalAlpha=.9;
- const seen={};
- for(let i=0;i<n;i++){
-  if(i!==0&&i!==n-1&&i%step!==0)continue;
-  const lab=fmtGraphTick(data.start+i*data.ms,data.ms,span);
-  if(seen[lab]&&i!==0&&i!==n-1)continue;seen[lab]=1;
-  ctx.fillText(lab,xAt(i),padT+h+8);
- }
+ const pts=[];for(let i=0;i<n;i++)pts.push([xAt(i),yC(counts[i])]);
+ const trace=()=>{ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<n;i++)ctx.lineTo(pts[i][0],pts[i][1]);if(n===1)ctx.lineTo(pts[0][0]+0.01,pts[0][1])};
+ // faint cumulative line (drawn first, behind everything)
+ ctx.beginPath();ctx.moveTo(xAt(0),yU(cum[0]));for(let i=1;i<n;i++)ctx.lineTo(xAt(i),yU(cum[i]));
+ ctx.strokeStyle="rgba(0,255,65,0.30)";ctx.lineWidth=1.2;ctx.setLineDash([4,3]);ctx.stroke();ctx.setLineDash([]);
+ // translucent shading under the per-bucket line
+ if(n>1){trace();ctx.lineTo(xAt(n-1),padT+h);ctx.lineTo(xAt(0),padT+h);ctx.closePath();
+  const gr=ctx.createLinearGradient(0,padT,0,padT+h);gr.addColorStop(0,"rgba(0,255,65,0.34)");gr.addColorStop(1,"rgba(0,255,65,0.06)");
+  ctx.fillStyle=gr;ctx.fill()}
+ else{const x=xAt(0);ctx.fillStyle="rgba(0,255,65,0.25)";ctx.fillRect(x-12,pts[0][1],24,padT+h-pts[0][1])}
+ // glowing neon per-bucket line, on top
+ trace();ctx.lineJoin="round";ctx.lineCap="round";ctx.strokeStyle=neon;ctx.lineWidth=2.4;ctx.shadowColor=neon;ctx.shadowBlur=14;ctx.stroke();ctx.shadowBlur=0;
+ if(n<=90){ctx.fillStyle=neon;for(const q of pts){ctx.beginPath();ctx.arc(q[0],q[1],n<=40?2.6:1.8,0,6.2832);ctx.fill()}}
+ // x tick labels: measured, clamped inside the canvas, never overlapping
+ const span=data.max-data.min,want=narrow?4:7,step=Math.max(1,Math.round((n-1)/Math.max(1,want-1)));
+ ctx.fillStyle="#f0e6d2";ctx.textAlign="left";ctx.textBaseline="top";ctx.globalAlpha=.9;
+ const cand=[];
+ for(let i=0;i<n;i++){if(i!==0&&i!==n-1&&i%step!==0)continue;
+  const lab=fmtGraphTick(data.start+i*data.ms,data.ms,span),tw=ctx.measureText(lab).width;
+  let x0=xAt(i)-tw/2;x0=Math.max(EDGE,Math.min(cssW-EDGE-tw,x0));cand.push({i,lab,x0,x1:x0+tw})}
+ const keep=[];
+ for(const c of cand){
+  while(keep.length&&c.x0<keep[keep.length-1].x1+10){
+   if(c.i===n-1&&keep[keep.length-1].i!==0)keep.pop();else break}
+  if(keep.length&&c.x0<keep[keep.length-1].x1+10)continue;
+  keep.push(c)}
+ for(const c of keep)ctx.fillText(c.lab,c.x0,padT+h+9);
  ctx.globalAlpha=1;
 }
 function initGraph(){
