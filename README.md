@@ -30,3 +30,5 @@ Dark industrial steampunk with a Celtic twist: Uncial-style lettering, brushed-n
 ## Credits
 
 Map data (c) OpenStreetMap contributors. Map library: Leaflet and Leaflet.markercluster.
+
+Mountain texture on the Freckle Farm challenge coin back (`images/Freckle_Farm_challenge_coin_back_v8.png`) adapted from ["Grand Tetons Panorama"](https://commons.wikimedia.org/wiki/File:Grand_Tetons_Panorama.jpg) by Little Mountain 5, via Wikimedia Commons, licensed under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Cropped, recolored, and blended into the artwork. The coin artwork incorporating it is shared under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
