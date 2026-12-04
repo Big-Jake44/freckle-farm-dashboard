@@ -1,0 +1,92 @@
+name: Decode Chevelle front v5
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/decode-chevelle-v5.yml'
+permissions:
+  contents: write
+concurrency:
+  group: decode-chevelle-v5
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Decode PNG, drop older front versions and helpers, and push
+        run: |
+          set -euo pipefail
+          python3 << 'PY'
+          import base64, gzip, hashlib, re
+          from pathlib import Path
+
+          dst = Path("images/freckle-farm-convertible-skeleton-front-windshield-v5.png")
+          exp = "9e5454ce3ee287fb22bcfb68a3b0856e6529211772d1db54b6b57602a4d0941f"
+          Path("images").mkdir(parents=True, exist_ok=True)
+
+          print("images/ before:")
+          for p in sorted(Path("images").iterdir()):
+              if p.is_file():
+                  print(f"  {p.name} {p.stat().st_size}")
+
+          parts = sorted(Path("tmp-b64").glob("chevelle-front-v5.png.gz.b64.part*"))
+          if not parts:
+              raise SystemExit("no payload parts for chevelle-front-v5")
+          b64 = "".join("".join(p.read_text().split()) for p in parts)
+          raw = gzip.decompress(base64.b64decode(b64))
+          digest = hashlib.sha256(raw).hexdigest()
+          print(f"{dst}: parts={[p.name for p in parts]} {len(raw)} bytes sha256={digest}")
+          if digest != exp:
+              raise SystemExit(f"hash mismatch for {dst}: got {digest}, expected {exp}")
+          if len(raw) != 2350342:
+              raise SystemExit(f"size mismatch for {dst}: got {len(raw)}, expected 2350342")
+          dst.write_bytes(raw)
+          print("hash matched, file written")
+
+          # Delete only clearly older front-Chevelle versions v1-v4.
+          # Must contain "front" AND ("chevelle" or "convertible-skeleton"),
+          # plus a v1-v4 version tag. Never touch coins, v5, or non-front images.
+          removed = []
+          for p in sorted(Path("images").iterdir()):
+              if not p.is_file():
+                  continue
+              if p.resolve() == dst.resolve():
+                  continue
+              low = p.name.lower()
+              if "front" not in low:
+                  continue
+              if "chevelle" not in low and "convertible-skeleton" not in low:
+                  continue
+              if re.search(r"v[1-4](?!\d)", low):
+                  print(f"removing older front Chevelle: {p.name} ({p.stat().st_size} bytes)")
+                  p.unlink()
+                  removed.append(p.name)
+          print("removed:", removed or "(none)")
+          PY
+          rm -rf tmp-b64
+          rm -f .github/workflows/decode-chevelle-v5.yml
+          if [ -d .github/workflows ] && [ -z "$(ls -A .github/workflows)" ]; then
+            rmdir .github/workflows
+          fi
+          if [ -d .github ] && [ -z "$(ls -A .github)" ]; then
+            rmdir .github
+          fi
+          git config user.name "Big-Jake44"
+          git config user.email "bigjaketester44@outlook.com"
+          git add images/freckle-farm-convertible-skeleton-front-windshield-v5.png
+          git add -u images tmp-b64 .github 2>/dev/null || true
+          git rm -r --ignore-unmatch tmp-b64 .github/workflows/decode-chevelle-v5.yml
+          git status
+          git commit -m "Add Chevelle front windshield v5 and remove older front versions"
+          for i in 1 2 3 4 5 6; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "push attempt $i failed, retrying..."
+            sleep 4
+          done
+          echo "push failed after retries" >&2
+          exit 1
