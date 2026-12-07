@@ -1280,8 +1280,8 @@ $("export").onclick=()=>{const f=rowsFor(view);const all=view==="all";
 rebuild();render();
 (async function boot(){
  let old=null;try{const raw=localStorage.getItem(KEY);if(raw!=null){const a=JSON.parse(raw);old=Array.isArray(a)?a:[]}}catch(e){old=null}
- try{db=await openDB()}catch(e){dbFail=true;db=null;showErr("Browser storage (IndexedDB) isn't available here ("+(e&&e.message||e)+"). Uploads will only last until you reload this page.")}
  await queue(async()=>{
+  try{db=await openDB()}catch(e){dbFail=true;db=null;showErr("Browser storage (IndexedDB) isn't available here ("+(e&&e.message||e)+"). Uploads will only last until you reload this page.")}
   if(db){try{const r=await dbReadAll();sightings=r.s;fileMeta=new Map(r.f.map(f=>[f.name,f]))}catch(e){showErr("Couldn't read saved data from browser storage: "+(e&&e.message||e))}}
   if(old&&old.length){const up=new Date().toISOString();
    const recs=old.filter(r=>r&&r.mac).map(r=>{const mac=normMac(r.mac);return{file:PRE,up,mac,ssid:r.ssid||"",auth:r.auth||"—",cat:r.cat||"wifi",rssi:r.rssi==null||isNaN(parseFloat(r.rssi))?null:parseFloat(r.rssi),channel:r.channel||"",lat:r.lat||"",lon:r.lon||"",first:r.first||""}});
