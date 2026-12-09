@@ -1031,7 +1031,7 @@ function tx(stores,fn){return new Promise((res,rej)=>{if(!db)return rej(new Erro
  try{fn(t)}catch(e){try{t.abort()}catch(_){}rej(e)}})}
 function delFileIn(t,name){const st=t.objectStore("sightings");const q=st.index("file").getAllKeys(IDBKeyRange.only(name));q.onsuccess=()=>{for(const k of q.result)st.delete(k)}}
 function strip(r){const o={};for(const k in r)if(k!=="id")o[k]=r[k];return o}
-function dbPutFile(meta,recs){return tx(["sightings","files"],t=>{delFileIn(t,meta.name);const st=t.objectStore("sightings");for(const r of recs)st.add(strip(r));t.objectStore("files").put(strip(meta))})}
+function dbPutFile(meta,recs){return tx(["sightings","files"],t=>{const st=t.objectStore("sightings");for(const r of recs)st.add(strip(r));t.objectStore("files").put(strip(meta))})}
 function dbPutMeta(meta){return tx(["files"],t=>{t.objectStore("files").put(strip(meta))})}
 function dbRemoveFile(name){return tx(["sightings","files"],t=>{delFileIn(t,name);t.objectStore("files").delete(name)})}
 function dbClear(){return tx(["sightings","files"],t=>{t.objectStore("sightings").clear();t.objectStore("files").clear()})}
@@ -1248,8 +1248,8 @@ async function files(list){if(!list.length)return;return queue(async()=>{
   const meta={name,status:"loaded",read:res.read,kept:res.kept,dup:res.dup,noMac:res.noMac,reason:"",time:up,replaced:!!(prev&&prev.status==="loaded")};
   setMsg(`Saving ${name} (${res.kept.toLocaleString()} sightings)…`);
   try{await dbPutFile(meta,res.recs)}catch(e){failed++;meta.unsaved=true;showErr(`Couldn't save "${name}" to browser storage (${e&&e.name||""} ${e&&e.message||e}). It is shown for now but will be gone after a reload.`)}
-  sightings=sightings.filter(r=>r.file!==name);for(const r of res.recs)sightings.push(r);fileMeta.set(name,meta);okN++;tot+=res.read;kept+=res.kept;
-  per.push(`✔ ${name} accepted — ${res.read.toLocaleString()} rows read, ${res.kept.toLocaleString()} sightings kept (${DN[res.delim]||"comma-separated"})`+(meta.replaced?" · replaced the earlier upload":"")+(meta.unsaved?" · NOT saved":""));
+  for(const r of res.recs)sightings.push(r);fileMeta.set(name,meta);okN++;tot+=res.read;kept+=res.kept;
+  per.push(`✔ ${name} accepted — ${res.read.toLocaleString()} rows read, ${res.kept.toLocaleString()} sightings kept (${DN[res.delim]||"comma-separated"})`+(meta.replaced?" · kept the earlier upload with the same name":"")+(meta.unsaved?" · NOT saved":""));
   await new Promise(r=>setTimeout(r,0))}
  rebuild();page=0;render();
  setMsg(`Loaded ${okN} of ${list.length} file(s): ${tot.toLocaleString()} rows read, ${kept.toLocaleString()} sightings kept · ${data.size.toLocaleString()} unique devices, ${sightings.length.toLocaleString()} sightings total`+(bad?` · ${bad} file(s) skipped — see the list below`:"")+(failed?" · ⚠ storage write failed, see warning":"")+"\n"+per.join("\n"))})}
@@ -1287,7 +1287,7 @@ rebuild();render();
    const recs=old.filter(r=>r&&r.mac).map(r=>{const mac=normMac(r.mac);return{file:PRE,up,mac,ssid:r.ssid||"",auth:r.auth||"—",cat:r.cat||"wifi",rssi:r.rssi==null||isNaN(parseFloat(r.rssi))?null:parseFloat(r.rssi),channel:r.channel||"",lat:r.lat||"",lon:r.lon||"",first:r.first||""}});
    const prev=fileMeta.get(PRE);const keep=prev&&prev.status==="loaded"?sightings.filter(s=>s.file===PRE):[];
    const all=keep.concat(recs);const meta={name:PRE,status:"loaded",read:all.length,kept:all.length,reason:"",time:up,note:"migrated from the old browser storage"};
-   try{await dbPutFile(meta,all);try{localStorage.removeItem(KEY)}catch(e){}setMsg(`Moved ${recs.length.toLocaleString()} saved devices from the old storage into the new database.`)}
+   try{await dbPutFile(meta,recs);try{localStorage.removeItem(KEY)}catch(e){}setMsg(`Moved ${recs.length.toLocaleString()} saved devices from the old storage into the new database.`)}
    catch(e){meta.unsaved=true;showErr("Couldn't move your earlier saved devices into the new database ("+(e&&e.message||e)+"). They are shown for now and the old copy was left in place.")}
    sightings=sightings.filter(s=>s.file!==PRE).concat(all);fileMeta.set(PRE,meta)}
   else if(old&&!old.length){try{localStorage.removeItem(KEY)}catch(e){}}
@@ -1312,7 +1312,8 @@ rebuild();render();
  let view=null;try{view=JSON.parse(localStorage.getItem(MKEY)||"null")}catch(e){}
  const map=L.map("map",{worldCopyJump:true}).setView(view&&view.c?view.c:[39.5,-98.35],view&&view.z?view.z:4);
  window.ffMap=map;
- L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'\u00A9 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
+ const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,referrerPolicy:"strict-origin-when-cross-origin",attribution:'\u00A9 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
+ if(location.protocol==="file:"){map.attributionControl.addAttribution('<b style="color:#ff8a00">Map tiles need a web address: open https://big-jake44.github.io/freckle-farm-dashboard/ or http://localhost</b>');let warned=false;osm.on("tileerror",()=>{if(warned)return;warned=true;console.warn("Freckle Farm map: OpenStreetMap refused tiles because a file:// page sends no Referer. Open the GitHub Pages URL or serve from localhost.")})}
  const cl=L.markerClusterGroup({chunkedLoading:true,showCoverageOnHover:false,maxClusterRadius:34,disableClusteringAtZoom:17,iconCreateFunction:c=>{const n=c.getChildCount();const d=n<100?44:n<1000?48:54;return L.divIcon({html:"<span>"+n+"</span>",className:"mc",iconSize:[d,d]})}});
  map.addLayer(cl);window.ffCluster=cl;
  function icoSvg(k){
