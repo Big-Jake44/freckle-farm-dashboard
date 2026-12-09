@@ -1,4 +1,5 @@
 # Freckle Farm Dashboard
+![Freckle Farm Dashboard screenshot](dashboard-screenshot.png)
 
 A single-file HTML dashboard for **Freckle Farm**, a war-driving, LoRa, and electronics crew. Drop in your wardriving CSVs and logs and it turns them into stats and a live map of everything you've picked up.
 
